@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Discrete Jet Bundle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0c0806;
+    --bg-elev: #161110;
+    --bg-card: #1e1614;
+    --text: #f0e4da;
+    --text-dim: #c4a88e;
+    --text-muted: #8a6e56;
+    --r0: #ef4444;
+    --r1: #f97316;
+    --r2: #f59e0b;
+    --r3: #fbbf24;
+    --r4: #fde68a;
+    --rose: #fb7185;
+    --amber: #f59e0b;
+    --teal: #2dd4bf;
+    --violet: #a78bfa;
+    --border: #2d1f18;
+    --border-light: #3d2e24;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'Source Sans 3', sans-serif;
+    --mono: 'Fira Code', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:17px; font-weight:300; line-height:1.8; overflow-x:hidden; }
+
+  /* ══ HERO ══ */
+  .hero { min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:2rem; position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 55% 45% at 50% 40%, rgba(239,68,68,0.06) 0%, transparent 70%), radial-gradient(ellipse 40% 30% at 55% 70%, rgba(245,158,11,0.04) 0%, transparent 60%); pointer-events:none; }
+
+  .hero-label { font-family:var(--mono); font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--r1); margin-bottom:2rem; opacity:0; animation:fadeUp .8s .3s forwards; }
+  .hero h1 { font-family:var(--serif); font-size:clamp(2.5rem,7vw,5rem); font-weight:700; line-height:1.08; max-width:18ch; background:linear-gradient(150deg, var(--text) 0%, var(--r1) 45%, var(--r2) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; opacity:0; animation:fadeUp 1s .5s forwards; }
+  .hero-sub { font-size:1.1rem; color:var(--text-dim); max-width:56ch; margin-top:1.5rem; font-style:italic; font-family:var(--serif); opacity:0; animation:fadeUp .8s .9s forwards; }
+  .hero-meta { font-family:var(--mono); font-size:.78rem; color:var(--text-muted); margin-top:2.5rem; opacity:0; animation:fadeUp .8s 1.2s forwards; }
+  .hero-meta a { color:var(--r1); text-decoration:none; border-bottom:1px solid var(--r2); }
+  .scroll-hint { position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); font-family:var(--mono); font-size:.65rem; color:var(--text-muted); letter-spacing:.2em; opacity:0; animation:fadeUp .6s 2s forwards, pulse 2.5s 3s infinite; }
+  .scroll-hint::after { content:'↓'; display:block; text-align:center; margin-top:.3rem; font-size:1rem; }
+
+  /* ══ SECTIONS ══ */
+  .section { max-width:720px; margin:0 auto; padding:4rem 2rem; opacity:0; transform:translateY(30px); transition:opacity .8s, transform .8s; }
+  .section.visible { opacity:1; transform:translateY(0); }
+  .section-wide { max-width:960px; margin:0 auto; padding:4rem 2rem; opacity:0; transform:translateY(30px); transition:opacity .8s, transform .8s; }
+  .section-wide.visible { opacity:1; transform:translateY(0); }
+
+  h2 { font-family:var(--serif); font-size:clamp(1.7rem,4vw,2.6rem); margin-bottom:1.5rem; line-height:1.15; }
+  h3 { font-family:var(--serif); font-size:1.3rem; margin:2rem 0 .75rem; color:var(--r1); }
+  p { margin-bottom:1.25rem; }
+  .lead { font-size:1.1rem; line-height:1.85; }
+  strong { color:var(--r1); font-weight:500; }
+  code { font-family:var(--mono); font-size:.83em; background:var(--bg-card); padding:.12em .4em; border-radius:4px; color:var(--r2); }
+
+  /* ══ PULLQUOTE ══ */
+  .pullquote { font-family:var(--serif); font-size:clamp(1.3rem,3vw,1.9rem); font-style:italic; color:var(--r1); text-align:center; padding:3rem 2rem; max-width:720px; margin:0 auto; line-height:1.4; position:relative; opacity:0; transform:translateY(20px); transition:opacity .8s, transform .8s; }
+  .pullquote.visible { opacity:1; transform:translateY(0); }
+  .pullquote::before, .pullquote::after { content:''; position:absolute; left:15%; right:15%; height:1px; background:linear-gradient(90deg, transparent, var(--r0), var(--r2), transparent); opacity:.25; }
+  .pullquote::before { top:0; }
+  .pullquote::after { bottom:0; }
+
+  /* ══ MATH BLOCK ══ */
+  .math-block { background:var(--bg-elev); border:1px solid var(--border); border-radius:12px; padding:1.75rem; margin:2rem 0; text-align:center; font-family:var(--mono); font-size:1rem; line-height:2; position:relative; }
+  .math-block::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, var(--r1), transparent); }
+  .math-label { font-family:var(--mono); font-size:.65rem; letter-spacing:.18em; text-transform:uppercase; color:var(--r1); margin-bottom:.75rem; }
+  .math-big { font-size:1.3rem; color:var(--r2); font-weight:500; }
+
+  /* ══ HIGHLIGHT BOX ══ */
+  .highlight-box { background:var(--bg-elev); border-left:3px solid var(--r1); padding:1.5rem 2rem; margin:2rem 0; border-radius:0 8px 8px 0; }
+  .highlight-box.amber { border-left-color:var(--r2); }
+  .highlight-box.teal { border-left-color:var(--teal); }
+
+  /* ══ JET TOWER ══ */
+  .jet-tower { display:flex; flex-direction:column; align-items:center; gap:0; margin:2rem 0; max-width:460px; margin-left:auto; margin-right:auto; }
+  .jet-level { width:100%; padding:1rem 1.5rem; border-radius:10px; position:relative; display:grid; grid-template-columns:auto 1fr auto; gap:.75rem; align-items:center; opacity:0; transform:translateY(15px); transition:opacity .5s, transform .5s; }
+  .jet-level.revealed { opacity:1; transform:translateY(0); }
+
+  .jet-order { font-family:var(--mono); font-size:1.4rem; font-weight:500; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .jet-name { font-family:var(--serif); font-size:1.05rem; }
+  .jet-cost { font-family:var(--mono); font-size:.8rem; text-align:right; }
+
+  .jet-level:nth-child(1) { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.2); transition-delay:0s; }
+  .jet-level:nth-child(1) .jet-order { background:rgba(239,68,68,.15); color:var(--r0); }
+  .jet-level:nth-child(3) { background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.2); transition-delay:.1s; }
+  .jet-level:nth-child(3) .jet-order { background:rgba(249,115,22,.15); color:var(--r1); }
+  .jet-level:nth-child(5) { background:rgba(245,158,11,.08); border:1px solid rgba(245,158,11,.2); transition-delay:.2s; }
+  .jet-level:nth-child(5) .jet-order { background:rgba(245,158,11,.15); color:var(--r2); }
+  .jet-level:nth-child(7) { background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.2); transition-delay:.3s; }
+  .jet-level:nth-child(7) .jet-order { background:rgba(251,191,36,.15); color:var(--r3); }
+  .jet-level:nth-child(9) { background:rgba(253,230,138,.06); border:1px solid rgba(253,230,138,.15); transition-delay:.4s; }
+  .jet-level:nth-child(9) .jet-order { background:rgba(253,230,138,.1); color:var(--r4); }
+
+  .jet-connector { width:2px; height:20px; margin:0 auto; background:linear-gradient(180deg, var(--r0), var(--r2)); opacity:.2; }
+
+  /* ══ DUAL CARDS ══ */
+  .dual-row { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin:2rem 0; }
+  @media (max-width:640px) { .dual-row { grid-template-columns:1fr; } }
+  .dual-card { border-radius:12px; padding:1.5rem; position:relative; overflow:hidden; opacity:0; transition:opacity .7s, transform .7s; }
+  .dual-card.from-left { transform:translateX(-30px); }
+  .dual-card.from-right { transform:translateX(30px); }
+  .dual-card.revealed { opacity:1; transform:translateX(0); }
+  .dual-card.card-vander { background:rgba(45,212,191,.05); border:1px solid rgba(45,212,191,.15); }
+  .dual-card.card-vander::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, var(--teal), #5eead4); }
+  .dual-card.card-worpit { background:rgba(249,115,22,.05); border:1px solid rgba(249,115,22,.15); }
+  .dual-card.card-worpit::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, var(--r0), var(--r2)); }
+  .dual-card h4 { font-family:var(--serif); font-size:1.1rem; margin-bottom:.75rem; }
+  .dual-formula { font-family:var(--mono); font-size:.88rem; padding:.6rem; background:rgba(0,0,0,.3); border-radius:6px; text-align:center; margin:.5rem 0; }
+  .dual-list { list-style:none; padding:0; font-size:.88rem; color:var(--text-dim); }
+  .dual-list li { padding:.25rem 0; padding-left:1.2em; text-indent:-1.2em; opacity:0; transform:translateY(6px); transition:opacity .4s, transform .4s; }
+  .dual-card.revealed .dual-list li { opacity:1; transform:translateY(0); }
+  .dual-card.revealed .dual-list li:nth-child(1) { transition-delay:.2s; }
+  .dual-card.revealed .dual-list li:nth-child(2) { transition-delay:.35s; }
+  .dual-card.revealed .dual-list li:nth-child(3) { transition-delay:.5s; }
+  .dual-card.revealed .dual-list li:nth-child(4) { transition-delay:.65s; }
+  .dual-card.revealed .dual-list li:nth-child(5) { transition-delay:.8s; }
+  .dual-list li::before { content:'→ '; color:var(--text-muted); }
+
+  /* ══ INTERACTIVE TRIANGLE ══ */
+  .triangle-wrap { background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; padding:2rem; margin:2rem 0; position:relative; overflow:hidden; }
+  .triangle-wrap::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, var(--r1), transparent); }
+  .tri-tabs { display:flex; gap:.5rem; margin-bottom:1.5rem; justify-content:center; }
+  .tri-tab { font-family:var(--mono); font-size:.75rem; padding:.4rem 1rem; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer; transition:all .2s; }
+  .tri-tab.active { background:rgba(249,115,22,.15); border-color:rgba(249,115,22,.3); color:var(--r1); }
+  .tri-grid { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .tri-row { display:flex; gap:4px; justify-content:center; }
+  .tri-cell { width:42px; height:32px; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:.72rem; border-radius:4px; transition:all .2s; cursor:default; }
+  .tri-cell:hover { transform:scale(1.15); z-index:2; }
+
+  /* ══ FACTORISATION VIZ ══ */
+  .factor-viz { display:flex; align-items:center; justify-content:center; gap:1rem; margin:2rem 0; flex-wrap:wrap; }
+  .factor-box { padding:1rem 1.5rem; border-radius:10px; text-align:center; font-family:var(--mono); font-size:.85rem; min-width:100px; }
+  .factor-box.fb-w { background:rgba(249,115,22,.1); border:1px solid rgba(249,115,22,.25); color:var(--r1); }
+  .factor-box.fb-s { background:rgba(167,139,250,.1); border:1px solid rgba(167,139,250,.25); color:var(--violet); }
+  .factor-box.fb-f { background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.25); color:var(--r3); }
+  .factor-op { font-size:1.5rem; color:var(--text-muted); }
+  .factor-det { font-size:.7rem; margin-top:.3rem; color:var(--text-muted); }
+
+  /* ══ POLYNOMIAL EXPLORER ══ */
+  .explorer { background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; padding:2rem; margin:2rem 0; }
+  .explorer-controls { display:flex; gap:1rem; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:1.5rem; }
+  .ctrl-group { display:flex; align-items:center; gap:.4rem; font-family:var(--mono); font-size:.82rem; color:var(--text-dim); }
+  .ctrl-group input { width:56px; background:rgba(0,0,0,.3); border:1px solid var(--border); border-radius:4px; padding:.3rem .4rem; color:var(--r2); font-family:var(--mono); font-size:.82rem; text-align:center; }
+  .ctrl-group input:focus { outline:none; border-color:var(--r1); }
+  .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1.5rem; }
+  @media (max-width:640px) { .result-grid { grid-template-columns:1fr; } }
+  .result-panel { background:rgba(0,0,0,.2); border-radius:10px; padding:1rem; }
+  .result-panel h5 { font-family:var(--mono); font-size:.65rem; letter-spacing:.12em; text-transform:uppercase; margin-bottom:.5rem; }
+  .result-panel .vals { font-family:var(--mono); font-size:.82rem; color:var(--text-dim); line-height:1.8; }
+  .result-panel .vals span { color:var(--r2); }
+
+  /* ══ DETERMINANT BOX ══ */
+  .det-box { background:linear-gradient(135deg, rgba(239,68,68,.05), rgba(245,158,11,.03)); border:1px solid rgba(249,115,22,.15); border-radius:16px; padding:2.5rem; margin:2rem 0; }
+  .det-tag { font-family:var(--mono); font-size:.6rem; letter-spacing:.22em; text-transform:uppercase; color:var(--r1); background:rgba(249,115,22,.1); padding:.2em .8em; border-radius:4px; display:inline-block; margin-bottom:1rem; }
+  .det-box h3 { color:var(--r1); margin-top:0; }
+
+  /* ══ DET SUMMARY TABLE ══ */
+  .det-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:.8rem; margin:2rem 0; }
+  .det-table thead { background:var(--bg-card); }
+  .det-table th { padding:.7rem .8rem; text-align:left; font-weight:500; color:var(--text-dim); border-bottom:1px solid var(--border); }
+  .det-table td { padding:.55rem .8rem; border-bottom:1px solid rgba(45,31,24,.5); }
+  .det-table tr:hover td { background:rgba(249,115,22,.02); }
+
+  footer { max-width:720px; margin:0 auto; padding:4rem 2rem; border-top:1px solid var(--border); font-size:.82rem; color:var(--text-muted); }
+  footer a { color:var(--r1); text-decoration:none; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse { 0%,100% { opacity:.3; } 50% { opacity:.7; } }
+</style>
+</head>
+<body>
+
+<!-- ════ HERO ════ -->
+<section class="hero">
+  <div class="hero-label">Combinatorics × Jet Geometry × Numerical Analysis</div>
+  <h1>The Discrete Jet Bundle</h1>
+  <p class="hero-sub">
+    Two ways to know a polynomial: sample it across space, or probe its derivatives at a single point.
+    The Worpitsky matrix turns the second idea into a discrete jet bundle — and its factorisation
+    reveals the combinatorial cost of measuring how things change.
+  </p>
+  <p class="hero-meta">Lee McCulloch-James · Dwight School London · 2025</p>
+  <p class="hero-meta" style="margin-top:.5rem">
+    <a href="https://worpitsky-lattice-jet.vercel.app" target="_blank">Interactive Explorer ↗</a>
+  </p>
+  <div class="scroll-hint">SCROLL TO EXPLORE</div>
+</section>
+
+<!-- ════ ACT 1: THE QUESTION ════ -->
+<section class="section" data-anim>
+  <h2>One polynomial, two coordinate systems</h2>
+  <p class="lead">
+    Given five values from a degree-4 polynomial, recover its coefficients.
+    The problem has two solutions — and they embody fundamentally different geometric worldviews.
+  </p>
+  <p>
+    <strong>Vandermonde</strong> evaluates the polynomial at five points: q(0), q(1), q(2), q(3), q(4).
+    It samples <em>where the polynomial is</em> — configuration space.
+  </p>
+  <p>
+    <strong>Worpitsky</strong> computes successive differences at the origin:
+    Δ⁰q(0), Δ¹q(0), Δ²q(0), Δ³q(0), Δ⁴q(0).
+    It measures <em>how the polynomial changes</em> — jet space.
+  </p>
+
+  <div class="dual-row">
+    <div class="dual-card card-vander from-left" data-reveal>
+      <h4 style="color:var(--teal)">Vandermonde</h4>
+      <div class="dual-formula" style="color:var(--teal)">V<sub>i,j</sub> = i<sup> j</sup></div>
+      <ul class="dual-list">
+        <li>Dense matrix, algebraically primitive</li>
+        <li>Measures WHERE — position across space</li>
+        <li>Like snapshots at multiple times</li>
+        <li>Natural for interpolation</li>
+        <li>No clean factorisation exists</li>
+      </ul>
+    </div>
+    <div class="dual-card card-worpit from-right" data-reveal>
+      <h4 style="color:var(--r1)">Worpitsky</h4>
+      <div class="dual-formula" style="color:var(--r1)">W<sub>i,j</sub> = j! · S(i, j)</div>
+      <ul class="dual-list">
+        <li>Lower triangular, 55% sparse</li>
+        <li>Measures HOW — derivatives at a point</li>
+        <li>Like a high-speed camera at one instant</li>
+        <li>Natural for recurrence relations</li>
+        <li>Factors as W = S × F</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="highlight-box">
+    Both matrices have the <strong>same determinant</strong>: det(V) = det(W) = H(n−1) = 1!·2!·3!·4! = 288.
+    This is the <strong>hyperfactorial</strong> — an intrinsic volume element in polynomial space,
+    independent of how we choose to measure.
+  </div>
+</section>
+
+<div class="pullquote" data-anim>
+  Vandermonde samples configuration space.<br>
+  Worpitsky probes the tangent bundle.<br>
+  Both measure the same polynomial — differently.
+</div>
+
+<!-- ════ ACT 2: THE JET TOWER ════ -->
+<section class="section" data-anim>
+  <h2>The jet tower</h2>
+  <p>
+    At any lattice point, a polynomial's <strong>k-jet</strong> encodes its value and all derivatives
+    up to order k. The Worpitsky coordinates are precisely these jets — discrete derivatives
+    stacked in a hierarchy of increasing order:
+  </p>
+
+  <div class="jet-tower" id="jetTower">
+    <div class="jet-level" data-jet>
+      <div class="jet-order">0</div>
+      <div><div class="jet-name" style="color:var(--r0)">Position</div><div style="font-size:.8rem;color:var(--text-dim)">Δ⁰q(0) = q(0) — the value</div></div>
+      <div class="jet-cost" style="color:var(--r0)">0! = 1</div>
+    </div>
+    <div class="jet-connector"></div>
+    <div class="jet-level" data-jet>
+      <div class="jet-order">1</div>
+      <div><div class="jet-name" style="color:var(--r1)">Velocity</div><div style="font-size:.8rem;color:var(--text-dim)">Δ¹q(0) — discrete first derivative</div></div>
+      <div class="jet-cost" style="color:var(--r1)">1! = 1</div>
+    </div>
+    <div class="jet-connector"></div>
+    <div class="jet-level" data-jet>
+      <div class="jet-order">2</div>
+      <div><div class="jet-name" style="color:var(--r2)">Acceleration</div><div style="font-size:.8rem;color:var(--text-dim)">Δ²q(0) — where Newton stops: F = ma</div></div>
+      <div class="jet-cost" style="color:var(--r2)">2! = 2</div>
+    </div>
+    <div class="jet-connector"></div>
+    <div class="jet-level" data-jet>
+      <div class="jet-order">3</div>
+      <div><div class="jet-name" style="color:var(--r3)">Jerk</div><div style="font-size:.8rem;color:var(--text-dim)">Δ³q(0) — combinatorial cost explodes</div></div>
+      <div class="jet-cost" style="color:var(--r3)">3! = 6</div>
+    </div>
+    <div class="jet-connector"></div>
+    <div class="jet-level" data-jet>
+      <div class="jet-order">4</div>
+      <div><div class="jet-name" style="color:var(--r4)">Snap</div><div style="font-size:.8rem;color:var(--text-dim)">Δ⁴q(0) — 24 ordered partition structures</div></div>
+      <div class="jet-cost" style="color:var(--r4)">4! = 24</div>
+    </div>
+  </div>
+
+  <p>
+    The factorial cost column on the right is the diagonal of matrix F — the combinatorial price
+    of computing each jet order. Nature rarely ventures beyond acceleration. Perhaps this is
+    computational wisdom: the workload explodes at jerk and beyond.
+  </p>
+</section>
+
+<div class="pullquote" data-anim>
+  The hyperfactorial H(n−1) = 1!·2!·3!···(n−1)!<br>
+  encodes the cumulative cost of probing<br>
+  how things change, to ever higher order.
+</div>
+
+<!-- ════ ACT 3: THE TRIANGLE ════ -->
+<section class="section-wide" data-anim>
+  <h2>Three triangles</h2>
+  <p style="max-width:700px">
+    The Worpitsky triangle parallels Pascal's, but with a weighted addition rule.
+    Each entry W(n,k) counts <strong>ordered partitions</strong> of n into k+1 non-empty parts.
+    The Stirling triangle inside counts unordered partitions. Click to compare:
+  </p>
+
+  <div class="triangle-wrap">
+    <div class="tri-tabs">
+      <button class="tri-tab active" onclick="showTriangle('pascal')">Pascal</button>
+      <button class="tri-tab" onclick="showTriangle('worpitsky')">Worpitsky</button>
+      <button class="tri-tab" onclick="showTriangle('stirling')">Stirling</button>
+    </div>
+    <div class="tri-grid" id="triGrid"></div>
+    <div style="text-align:center; margin-top:1rem; font-family:var(--mono); font-size:.75rem; color:var(--text-muted)" id="triCaption">
+      Pascal: C(n,k) = C(n−1,k−1) + C(n−1,k). Row sums = 2ⁿ.
+    </div>
+  </div>
+</section>
+
+<!-- ════ ACT 4: THE FACTORISATION ════ -->
+<section class="section" data-anim>
+  <h2>The fundamental decomposition</h2>
+  <p>
+    The Worpitsky matrix (anchored at n=0) factorises cleanly into two components:
+  </p>
+
+  <div class="factor-viz">
+    <div class="factor-box fb-w">
+      <div style="font-size:1.1rem; margin-bottom:.3rem">W₀</div>
+      <div class="factor-det">det = H(n−1)</div>
+    </div>
+    <div class="factor-op">=</div>
+    <div class="factor-box fb-s">
+      <div style="font-size:1.1rem; margin-bottom:.3rem">S</div>
+      <div class="factor-det">det = 1</div>
+    </div>
+    <div class="factor-op">×</div>
+    <div class="factor-box fb-f">
+      <div style="font-size:1.1rem; margin-bottom:.3rem">F</div>
+      <div class="factor-det">det = H(n−1)</div>
+    </div>
+  </div>
+
+  <p>
+    <span style="color:var(--violet)">S</span> (Stirling numbers of the second kind) captures
+    <em>partition structure</em> with unit determinant — pure combinatorics, no scaling.
+    <span style="color:var(--r3)">F</span> (factorial diagonal) contributes the
+    <em>hyperfactorial</em> H(n−1) — the cost of ordering partitions into jets.
+  </p>
+
+  <div class="highlight-box amber">
+    <strong>S is volume-preserving</strong> (det = 1, unimodular, integer inverse).
+    All the scaling lives in F. The Worpitsky determinant is inherited entirely from the
+    factorial weights — the combinatorial cost of higher-order jets.
+  </div>
+
+  <p>
+    The Vandermonde matrix, by contrast, is <strong>algebraically primitive</strong>: no such
+    decomposition exists. Its entries i<sup>j</sup> conflate node position and basis element
+    irreducibly. Worpitsky is structured; Vandermonde is monolithic.
+  </p>
+</section>
+
+<!-- ════ ACT 5: POLYNOMIAL EXPLORER ════ -->
+<section class="section-wide" data-anim>
+  <h2>Try it: recover the polynomial</h2>
+  <p style="max-width:700px">
+    Enter five coefficients and see both coordinate systems at work.
+    Vandermonde gives point values; Worpitsky gives the jet at the origin.
+  </p>
+
+  <div class="explorer">
+    <div class="explorer-controls">
+      <div class="ctrl-group">a₀ = <input type="number" id="c0" value="7"></div>
+      <div class="ctrl-group">a₁ = <input type="number" id="c1" value="-5"></div>
+      <div class="ctrl-group">a₂ = <input type="number" id="c2" value="0"></div>
+      <div class="ctrl-group">a₃ = <input type="number" id="c3" value="2"></div>
+      <div class="ctrl-group">a₄ = <input type="number" id="c4" value="3"></div>
+    </div>
+    <div class="result-grid" id="resultGrid"></div>
+  </div>
+</section>
+
+<!-- ════ ACT 6: POWER SUMS ════ -->
+<section class="section" data-anim>
+  <h2>Power sums without Bernoulli</h2>
+  <p>
+    Worpitsky's 1883 identity computes power sums directly:
+  </p>
+  <div class="math-block">
+    <div class="math-label">Worpitsky Power Sum Formula</div>
+    <div class="math-big">Σ i<sup>p</sup> = Σ<sub>k</sub> W(p,k) · C(n, k+1)</div>
+  </div>
+  <p>
+    The classical Faulhaber approach uses Bernoulli numbers — rational, alternating-sign
+    coefficients prone to catastrophic cancellation. Worpitsky entries are <strong>positive integers</strong>,
+    each directly counting ordered partitions. The local recurrence (each row depends only
+    on its predecessor) enables parallel computation.
+  </p>
+
+  <div class="highlight-box teal">
+    <strong>Example:</strong> Squares on a chessboard. Using Worpitsky row 2: [1, 3, 2],<br>
+    1² + 2² + ··· + 8² = 1·C(8,1) + 3·C(8,2) + 2·C(8,3) = 8 + 84 + 112 = <strong>204</strong>.
+  </div>
+</section>
+
+<!-- ════ ACT 7: DET SUMMARY ════ -->
+<section class="section" data-anim>
+  <h2>Determinants as signatures</h2>
+  <p>
+    Each matrix in the family has a determinant that reveals its mathematical role:
+  </p>
+
+  <table class="det-table">
+    <thead><tr><th>Matrix</th><th>Type</th><th>Determinant</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td style="color:var(--violet)">S</td><td>Lower triangular</td><td style="color:var(--violet)">1</td><td>Pure structure, no scaling</td></tr>
+      <tr><td style="color:var(--r3)">F</td><td>Diagonal</td><td style="color:var(--r3)">H(n−1)</td><td>Factorial cost of jets</td></tr>
+      <tr><td style="color:var(--r1)">W = S×F</td><td>Lower triangular</td><td style="color:var(--r1)">H(n−1)</td><td>Jet coordinates</td></tr>
+      <tr><td style="color:var(--teal)">V</td><td>Dense</td><td style="color:var(--teal)">H(n−1)</td><td>Spatial sampling</td></tr>
+      <tr><td style="color:var(--text-dim)">B</td><td>Diagonal</td><td>∏B(k)</td><td>Total partition counts</td></tr>
+      <tr><td style="color:var(--text-dim)">A</td><td>Diagonal</td><td>∏a(k)</td><td>Ordered partition counts</td></tr>
+    </tbody>
+  </table>
+
+  <div class="det-box">
+    <div class="det-tag">The Geometric Invariant</div>
+    <h3>Why det(V) = det(W)</h3>
+    <p>
+      Both determinants measure the same thing: the <strong>intrinsic volume element</strong>
+      when transforming from the power basis to observables. For Vandermonde, it arises from
+      spatial sampling complexity (product of node differences). For Worpitsky, from the factorial
+      cost of ordered partitions. Polynomial space has an invariant volume that manifests
+      identically whether we sample across space or stack derivatives at a point.
+    </p>
+  </div>
+</section>
+
+<div class="pullquote" data-anim>
+  Worpitsky's jet coordinates are algebraically structured —<br>
+  built from combinatorial primitives.<br>
+  Vandermonde's point coordinates are geometrically primitive —<br>
+  irreducible samples of configuration space.
+</div>
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <p>
+    Based on: <em>The Discrete Jet Bundle: Worpitsky Coordinates and the Geometry of Polynomials</em>
+    — Lee McCulloch-James, Dwight School London, 2025.
+  </p>
+  <p style="margin-top:.5rem">
+    <a href="https://worpitsky-lattice-jet.vercel.app" target="_blank">Interactive Triangle Explorer ↗</a>
+  </p>
+</footer>
+
+<script>
+// ═══════════════════════════════
+// TRIANGLES
+// ═══════════════════════════════
+function pascal(n, k) { if (k < 0 || k > n) return 0; if (k === 0 || k === n) return 1; return pascal(n-1,k-1) + pascal(n-1,k); }
+
+function buildWorpitsky(rows) {
+  const W = Array.from({length:rows}, () => Array(rows).fill(0));
+  W[0][0] = 1;
+  for (let n = 1; n < rows; n++) { W[n][0] = 1; for (let k = 1; k <= n; k++) W[n][k] = k * W[n-1][k] + (k+1) * W[n-1][k-1]; }
+  return W;
+}
+
+function buildStirling(rows) {
+  const S = Array.from({length:rows}, () => Array(rows).fill(0));
+  S[0][0] = 1;
+  for (let n = 1; n < rows; n++) { for (let k = 1; k <= n; k++) S[n][k] = k * S[n-1][k] + S[n-1][k-1]; }
+  return S;
+}
+
+const ROWS = 7;
+const W = buildWorpitsky(ROWS);
+const S = buildStirling(ROWS);
+
+function showTriangle(type) {
+  document.querySelectorAll('.tri-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const grid = document.getElementById('triGrid');
+  const caption = document.getElementById('triCaption');
+  let html = '';
+
+  for (let n = 0; n < ROWS; n++) {
+    html += '<div class="tri-row">';
+    for (let k = 0; k <= n; k++) {
+      let val, bg, color;
+      if (type === 'pascal') {
+        val = pascal(n, k);
+        const intensity = Math.min(val / 20, 1);
+        bg = `rgba(45,212,191,${0.05 + intensity * 0.2})`;
+        color = 'var(--teal)';
+      } else if (type === 'worpitsky') {
+        val = W[n][k];
+        const intensity = Math.min(val / 60, 1);
+        bg = `rgba(249,115,22,${0.05 + intensity * 0.25})`;
+        color = 'var(--r1)';
+      } else {
+        val = S[n][k];
+        const intensity = Math.min(val / 7, 1);
+        bg = `rgba(167,139,250,${0.05 + intensity * 0.25})`;
+        color = 'var(--violet)';
+      }
+      html += `<div class="tri-cell" style="background:${bg};color:${color}" title="${type}(${n},${k})">${val}</div>`;
+    }
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+
+  const captions = {
+    pascal: 'Pascal: C(n,k) = C(n−1,k−1) + C(n−1,k). Counts combinations. Row sums = 2ⁿ.',
+    worpitsky: 'Worpitsky: W(n,k) = k·W(n−1,k) + (k+1)·W(n−1,k−1). Counts ordered partitions. Diagonal = k!',
+    stirling: 'Stirling S(n,k) = k·S(n−1,k) + S(n−1,k−1). Counts unordered partitions. det(S) = 1.'
+  };
+  caption.textContent = captions[type];
+}
+
+// ═══════════════════════════════
+// POLYNOMIAL EXPLORER
+// ═══════════════════════════════
+function updateExplorer() {
+  const a = [0,1,2,3,4].map(i => +(document.getElementById('c'+i).value) || 0);
+  const q = n => a[0] + a[1]*n + a[2]*n*n + a[3]*n*n*n + a[4]*n*n*n*n;
+
+  // Vandermonde values
+  const vals = [0,1,2,3,4].map(n => q(n));
+
+  // Finite differences at n=0
+  let diffs = [vals.slice()];
+  for (let lvl = 1; lvl <= 4; lvl++) {
+    const prev = diffs[lvl-1];
+    const next = [];
+    for (let i = 0; i < prev.length - 1; i++) next.push(prev[i+1] - prev[i]);
+    diffs.push(next);
+  }
+  const jets = diffs.map(d => d[0]);
+
+  const grid = document.getElementById('resultGrid');
+  grid.innerHTML = `
+    <div class="result-panel">
+      <h5 style="color:var(--teal)">Vandermonde (point values)</h5>
+      <div class="vals">
+        ${vals.map((v,i) => `q(${i}) = <span>${v}</span>`).join('<br>')}
+      </div>
+    </div>
+    <div class="result-panel">
+      <h5 style="color:var(--r1)">Worpitsky (jet at n=0)</h5>
+      <div class="vals">
+        ${jets.map((v,i) => `Δ<sup>${i}</sup>q(0) = <span>${v}</span> <span style="color:var(--text-muted);font-size:.7rem">${['position','velocity','acceleration','jerk','snap'][i]}</span>`).join('<br>')}
+      </div>
+    </div>
+    <div class="result-panel">
+      <h5 style="color:var(--text-dim)">The polynomial</h5>
+      <div class="vals">q(n) = ${a.map((c,i) => { if (c===0) return ''; const s = c < 0 ? '−' : (i > 0 ? '+' : ''); const ac = Math.abs(c); const term = i === 0 ? ac : (ac === 1 ? '' : ac) + 'n' + (i > 1 ? '<sup>'+i+'</sup>' : ''); return s + ' ' + term; }).filter(Boolean).join(' ')}</div>
+    </div>
+    <div class="result-panel">
+      <h5 style="color:var(--text-dim)">Shared determinant</h5>
+      <div class="vals">
+        det(V) = det(W) = H(4)<br>
+        = 1!·2!·3!·4!<br>
+        = <span>288</span>
+      </div>
+    </div>`;
+}
+
+[0,1,2,3,4].forEach(i => document.getElementById('c'+i).addEventListener('input', updateExplorer));
+
+// ═══════════════════════════════
+// SCROLL ANIMATIONS
+// ═══════════════════════════════
+const sObs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.12 });
+const cObs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); }); }, { threshold: 0.15 });
+
+window.addEventListener('load', () => {
+  showTriangle('pascal');
+  updateExplorer();
+  document.querySelectorAll('[data-anim]').forEach(el => sObs.observe(el));
+  document.querySelectorAll('[data-reveal]').forEach(el => cObs.observe(el));
+  document.querySelectorAll('[data-jet]').forEach(el => cObs.observe(el));
+});
+</script>
+</body>
+</html>
